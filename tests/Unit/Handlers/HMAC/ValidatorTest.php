@@ -65,6 +65,20 @@ class ValidatorTest extends TestCase
     }
 
     /** @test */
+    public function test_rejects_when_secret_is_empty(): void
+    {
+        $data = ['amount' => 10.00, 'currency' => 'EUR'];
+        $uri = 'https://testcheckout.buckaroo.nl/json/Transaction';
+
+        foreach (['', '   '] as $secret) {
+            $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $secret);
+            $header = (new Generator($config, $data, $uri, 'POST'))->generate();
+
+            $this->assertFalse((new Validator($config))->validate($header, $uri, 'POST', $data), "'$secret'");
+        }
+    }
+
+    /** @test */
     public function test_throws_on_validate_or_fail_with_invalid_signature(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
