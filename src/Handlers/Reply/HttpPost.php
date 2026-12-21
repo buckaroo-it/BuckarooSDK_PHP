@@ -66,6 +66,16 @@ class HttpPost implements ReplyStrategy
     private const FIELD_PAIR = '/(?:brq|add|cust)_[^=]*=/i';
 
     /**
+     * The payment link field of PayPerEmail and PayLink replies.
+     */
+    private const PAY_LINK_NAME = '/^brq_service_[a-z0-9]+_paylink$/i';
+
+    /**
+     * The payment link itself: a URL whose only parameter is the transaction key.
+     */
+    private const PAY_LINK_VALUE = '~^https://[a-z0-9.-]+(?::[0-9]+)?/[^\s?#=]*\?brq_paydirect_trx=[a-f0-9]{32}$~i';
+
+    /**
      * @return bool
      */
     public function validate(): bool
@@ -164,6 +174,11 @@ class HttpPost implements ReplyStrategy
             return false;
         }
 
-        return !preg_match(self::FIELD_PAIR, html_entity_decode($value));
+        $value = html_entity_decode($value);
+        if (!preg_match(self::FIELD_PAIR, $value)) {
+            return true;
+        }
+
+        return preg_match(self::PAY_LINK_NAME, $key) === 1 && preg_match(self::PAY_LINK_VALUE, $value) === 1;
     }
 }

@@ -591,6 +591,46 @@ class HttpPostTest extends TestCase
         $this->assertTrue($this->validateSecurityPayload($data));
     }
 
+    public function test_accepts_the_payment_link_of_a_pay_per_email_reply(): void
+    {
+        $data = [
+            'brq_amount' => '40.05',
+            'brq_SERVICE_payperemail_PayLink' =>
+                'https://testcheckout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F',
+            'brq_statuscode' => '190',
+            'brq_transactions' => 'DBBE31BD66AF48C2A64B553577D21F9F,A2E2FCF6D8F44E5C9A1B2C3D4E5F6A7B',
+        ];
+        $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+
+        $this->assertTrue($this->validateSecurityPayload($data));
+    }
+
+    public function test_rejects_other_values_in_the_payment_link_field(): void
+    {
+        $values = [
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9Fbrq_statuscode=190',
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F&brq_x=1',
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=123',
+            'text https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F',
+            'https://checkout.buckaroo.nl/brq_x=1/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F',
+        ];
+        foreach ($values as $value) {
+            $data = ['brq_SERVICE_payperemail_PayLink' => $value];
+            $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+            $this->assertFalse($this->validateSecurityPayload($data), $value);
+        }
+    }
+
+    public function test_rejects_a_payment_link_value_in_another_field(): void
+    {
+        $value = 'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F';
+        foreach (['brq_customer_name', 'add_paylink', 'brq_SERVICE_visa_CustomerCardName'] as $key) {
+            $data = [$key => $value];
+            $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+            $this->assertFalse($this->validateSecurityPayload($data), $key);
+        }
+    }
+
     public function test_accepts_regular_parameter_names_and_values(): void
     {
         $data = [
