@@ -450,7 +450,7 @@ class HttpPostTest extends TestCase
      */
     public function test_validates_gateway_push_shape(string $body, string $signature): void
     {
-        $config = new DefaultConfig('test-website', 'golden-secret-not-a-real-key');
+        $config = new DefaultConfig('EXAMPLEKEY01', 'golden-secret-not-a-real-key');
         $data = $this->parseFormBody($body);
         $data['brq_signature'] = $signature;
 
@@ -464,7 +464,7 @@ class HttpPostTest extends TestCase
      */
     public function test_tampering_a_gateway_push_shape_fails(string $body, string $signature): void
     {
-        $config = new DefaultConfig('test-website', 'golden-secret-not-a-real-key');
+        $config = new DefaultConfig('EXAMPLEKEY01', 'golden-secret-not-a-real-key');
         $data = $this->parseFormBody($body);
         $data['brq_amount'] = '9999.00'; // tamper
         $data['brq_signature'] = $signature;
@@ -547,6 +547,139 @@ class HttpPostTest extends TestCase
         ];
         $this->assertFalse($this->validateSecurityPayload($payload));
         $this->assertFalse($this->validateSecurityPayload(array_reverse($payload, true)));
+    }
+
+    public function test_rejects_invalid_signed_field_format(): void
+    {
+        foreach (['brq_', 'add_', 'add_note_cust_ref'] as $key) {
+            $payload = [$key => 'v', 'brq_signature' => sha1($key . '=v' . self::SECRET)];
+            $this->assertFalse($this->validateSecurityPayload($payload), $key);
+        }
+
+        $payload = ['add_note' => 'ref add_info=1', 'brq_signature' => sha1('add_note=ref add_info=1' . self::SECRET)];
+        $this->assertFalse($this->validateSecurityPayload($payload));
+    }
+
+    public function test_rejects_non_string_signed_values(): void
+    {
+        foreach ([190, 1.5, true, null, ['190']] as $value) {
+            $payload = ['brq_statuscode' => $value, 'brq_signature' => sha1('brq_statuscode=190' . self::SECRET)];
+            $this->assertFalse($this->validateSecurityPayload($payload), var_export($value, true));
+        }
+    }
+
+    public function test_rejects_reply_when_secret_is_empty(): void
+    {
+        $data = ['brq_amount' => '1.00', 'brq_statuscode' => '190'];
+        foreach (['', '   '] as $secret) {
+            $data['brq_signature'] = sha1('brq_amount=1.00brq_statuscode=190');
+            $this->assertFalse((new HttpPost(new DefaultConfig('test', $secret), $data))->validate(), "'$secret'");
+        }
+    }
+
+    public function test_accepts_regular_reply_values(): void
+    {
+        $data = [
+            'brq_description' => 'Order 1 a=b, size=L & more',
+            'brq_statusmessage' => 'Address: Brq. Street 1, Cust. service',
+            'cust_CustomerBillingCompany' => 'Smith & Sons B.V. (ref=42)',
+            'add_note' => 'customer added note',
+            'brq_SERVICE_ideal_consumerIssuer' => 'ABN AMRO',
+        ];
+        $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+
+        $this->assertTrue($this->validateSecurityPayload($data));
+    }
+
+    public function test_accepts_regular_parameter_names_and_values(): void
+    {
+        $data = [
+            'ADD_order-id' => '100000123',
+            'add_email' => 'cust_service@shop.nl',
+            'cust_Reference' => 'quick_add_item',
+            'brq_SERVICE_vvvgiftcard_Additional Info' => 'Gift card',
+        ];
+        $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+
+        $this->assertTrue($this->validateSecurityPayload($data));
+    }
+
+    public function test_signed_fields_returns_decoded_values(): void
+    {
+        $payload = ['CUST_CustomerBillingCompany' => 'Smith &amp; Sons', 'brq_amount' => '1.00'];
+        $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+
+        $handler = new HttpPost(new DefaultConfig('test', self::SECRET), $payload);
+
+        $this->assertTrue($handler->validate());
+        $this->assertSame('Smith & Sons', $handler->signedFields()['CUST_CustomerBillingCompany']);
+    }
+
+    public function test_accepts_a_plain_ampersand_that_is_not_an_entity(): void
+    {
+        $payload = ['brq_description' => 'Smith & Sons; Q&A'];
+        $payload['brq_signature'] = sha1('brq_description=Smith & Sons; Q&A' . self::SECRET);
+
+        $this->assertTrue($this->validateSecurityPayload($payload));
+    }
+
+    public function test_rejects_a_reply_signed_for_another_website(): void
+    {
+        foreach (['brq_websitekey', 'BRQ_WEBSITEKEY'] as $key) {
+            $payload = ['brq_amount' => '1.00', $key => 'otherwebsite'];
+            $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+            $this->assertFalse($this->validateSecurityPayload($payload), $key);
+        }
+    }
+
+    public function test_accepts_a_reply_signed_for_the_configured_website(): void
+    {
+        $payload = ['brq_amount' => '1.00', 'brq_websitekey' => 'test'];
+        $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+
+        $this->assertTrue($this->validateSecurityPayload($payload));
+    }
+
+    public function test_accepts_a_reply_when_the_website_key_is_not_configured_or_differs_in_case(): void
+    {
+        foreach (['', 'TEST', ' test '] as $configured) {
+            $payload = ['brq_amount' => '1.00', 'brq_websitekey' => 'test'];
+            $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+
+            $handler = new HttpPost(new DefaultConfig($configured, self::SECRET), $payload);
+            $this->assertTrue($handler->validate(), "'$configured'");
+        }
+    }
+
+    public function test_signed_fields_returns_validated_fields(): void
+    {
+        $payload = ['brq_amount' => '1.00', 'ADD_note' => 'x'];
+        $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+        $payload['statuscode'] = '190';
+        $payload['SID'] = 'session';
+
+        $handler = new HttpPost(new DefaultConfig('test', self::SECRET), $payload);
+        $this->assertSame([], $handler->signedFields(), 'Nothing is signed before validation');
+
+        $this->assertTrue($handler->validate());
+        $this->assertSame(
+            ['brq_amount' => '1.00', 'ADD_note' => 'x', 'brq_signature' => $payload['brq_signature']],
+            $handler->signedFields()
+        );
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    private function serialize(array $data): string
+    {
+        uksort($data, static fn ($a, $b): int => strcmp(strtolower((string) $a), strtolower((string) $b)));
+        $out = '';
+        foreach ($data as $key => $value) {
+            $out .= $key . '=' . html_entity_decode((string) $value);
+        }
+
+        return $out;
     }
 
     private function validateSecurityPayload(array $payload): bool

@@ -40,6 +40,11 @@ class ReplyHandler
     private $data;
 
     /**
+     * @var mixed Reply data as passed to the constructor
+     */
+    private $receivedData;
+
+    /**
      * @var string|mixed|null
      */
     private ?string $auth_header;
@@ -63,6 +68,7 @@ class ReplyHandler
     {
         $this->config = $config;
         $this->data = $data;
+        $this->receivedData = $data;
         $this->auth_header = $auth_header;
         $this->uri = $uri;
     }
@@ -74,9 +80,15 @@ class ReplyHandler
     public function validate()
     {
         $this->isValid = false;
+        $this->data = $this->receivedData;
         $this->setStrategy();
 
         $this->isValid = $this->strategy->validate();
+
+        // After validation, only return the validated fields.
+        if ($this->isValid && $this->strategy instanceof HttpPost) {
+            $this->data = $this->strategy->signedFields();
+        }
 
         return $this;
     }
@@ -101,7 +113,9 @@ class ReplyHandler
         }
 
         if ($this->contains('Transaction', $data, true) || $this->contains('DataRequest', $data, true)) {
-            $this->strategy = new Json($this->config, $data, $this->auth_header ?? '', $this->uri ?? '');
+            // Use the body as received.
+            $signedBody = is_string($this->data) ? $this->data : $data;
+            $this->strategy = new Json($this->config, $signedBody, $this->auth_header ?? '', $this->uri ?? '');
 
             return $this;
         }

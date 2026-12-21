@@ -332,6 +332,50 @@ class ReplyHandlerTest extends TestCase
         $this->assertSame($jsonString, $handler->data());
     }
 
+    public function test_data_returns_validated_form_fields_after_validation(): void
+    {
+        $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
+        $data = ['brq_amount' => '10.00', 'brq_statuscode' => '890'];
+        $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
+        $data['extra'] = 'value';
+
+        $handler = new ReplyHandler($config, $data);
+        $handler->validate();
+
+        $this->assertTrue($handler->isValid());
+        $this->assertSame('890', $handler->data('brq_statuscode'));
+        $this->assertArrayNotHasKey('extra', $handler->data());
+    }
+
+    public function test_validate_can_be_called_again_with_encoded_values(): void
+    {
+        $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
+        $data = ['brq_description' => '&amp;lt;b&amp;gt;', 'brq_amount' => '10.00'];
+        $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
+
+        $handler = new ReplyHandler($config, $data);
+
+        $this->assertTrue($handler->validate()->isValid());
+        $this->assertSame('&lt;b&gt;', $handler->data('brq_description'));
+        $this->assertTrue($handler->validate()->isValid());
+        $this->assertSame('&lt;b&gt;', $handler->data('brq_description'));
+    }
+
+    public function test_json_push_body_is_validated_as_received(): void
+    {
+        $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
+        $uri = 'https://example.com/push';
+        // PHP would write 10.10 back as 10.1, so re-encoding changes these bytes.
+        $body = '{"Transaction":{"Key":"ABC123","AmountDebit":10.10,"Status":{"Code":{"Code":190}}}}';
+
+        $authHeader = (new Generator($config, $body, $uri, 'POST'))->generate();
+
+        $handler = new ReplyHandler($config, $body, $authHeader, $uri);
+        $handler->validate();
+
+        $this->assertTrue($handler->isValid());
+    }
+
     public function test_all_signature_field_casings_work_through_reply_handler(): void
     {
         $secret = 'test-only-secret';
