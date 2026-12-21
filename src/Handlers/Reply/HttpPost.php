@@ -96,6 +96,11 @@ class HttpPost implements ReplyStrategy
                 && in_array(explode('_', $key)[0], ['brq', 'add', 'cust'], true);
         }, ARRAY_FILTER_USE_KEY);
 
+        // Frameworks such as Laravel turn empty form fields into null.
+        $data = array_map(static function ($value) {
+            return $value ?? '';
+        }, $data);
+
         foreach ($data as $key => $value) {
             if (!$this->isValidSignedField((string) $key, $value)) {
                 return false;
