@@ -72,6 +72,10 @@ class Validator extends Hmac
         $header = explode(':', $header);
         $this->hash = '';
 
+        if (trim($this->config->secretKey()) === '') {
+            return false;
+        }
+
         if (count($header) !== 4 || in_array('', array_map('trim', $header), true) || !trim($uri)) {
             return false;
         }

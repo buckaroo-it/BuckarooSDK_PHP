@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Released]
 
+## [1.27.1]
+- BTI-2399 Improvements
+
 ## [1.27.0]
 - BTI-2205 Send article lines in Klarna KP and Klarna (MoR) refund requests.
 

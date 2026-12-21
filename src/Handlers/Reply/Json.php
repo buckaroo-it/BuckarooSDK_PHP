@@ -30,9 +30,9 @@ class Json implements ReplyStrategy
      */
     private Config $config;
     /**
-     * @var array
+     * @var array|string
      */
-    private array $data;
+    private $data;
     /**
      * @var string
      */
@@ -48,12 +48,12 @@ class Json implements ReplyStrategy
 
     /**
      * @param Config $config
-     * @param array $data
+     * @param array|string $data
      * @param string $auth_header
      * @param string $uri
      * @param $method
      */
-    public function __construct(Config $config, array $data, string $auth_header, string $uri, $method = 'POST')
+    public function __construct(Config $config, $data, string $auth_header, string $uri, $method = 'POST')
     {
         $this->config = $config;
         $this->data = $data;
