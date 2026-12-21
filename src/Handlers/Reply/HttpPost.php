@@ -34,6 +34,13 @@ class HttpPost implements ReplyStrategy
     private array $data;
 
     /**
+     * Validated fields, set once validation succeeds.
+     *
+     * @var array
+     */
+    private array $signedFields = [];
+
+    /**
      * @param Config $config
      * @param array $data
      */
@@ -44,10 +51,32 @@ class HttpPost implements ReplyStrategy
     }
 
     /**
+     * Expected format of a field name.
+     */
+    private const SIGNED_NAME = '/^(?:brq|add|cust)_[^=]+$/i';
+
+    /**
+     * Field name prefixes.
+     */
+    private const FIELD_PREFIX = '/(?:brq|add|cust)_/i';
+
+    /**
+     * A field name followed by a value.
+     */
+    private const FIELD_PAIR = '/(?:brq|add|cust)_[^=]*=/i';
+
+    /**
      * @return bool
      */
     public function validate(): bool
     {
+        $this->signedFields = [];
+
+        $secret = trim($this->config->secretKey());
+        if ($secret === '') {
+            return false;
+        }
+
         // Consumers ignore key casing. Reject ambiguous names before authenticating them.
         $normalized = array_change_key_case($this->data, CASE_LOWER);
         if (count($normalized) !== count($this->data)) {
@@ -67,6 +96,26 @@ class HttpPost implements ReplyStrategy
                 && in_array(explode('_', $key)[0], ['brq', 'add', 'cust'], true);
         }, ARRAY_FILTER_USE_KEY);
 
+        // Frameworks such as Laravel turn empty form fields into null.
+        $data = array_map(static function ($value) {
+            return $value ?? '';
+        }, $data);
+
+        foreach ($data as $key => $value) {
+            if (!$this->isValidSignedField((string) $key, $value)) {
+                return false;
+            }
+        }
+
+        // The reply must belong to the configured website.
+        $websiteKey = array_change_key_case($data, CASE_LOWER)['brq_websitekey'] ?? null;
+        $configuredKey = strtolower(trim($this->config->websiteKey()));
+        if ($websiteKey !== null && $configuredKey !== '' && !hash_equals($configuredKey, strtolower(trim($websiteKey)))) {
+            return false;
+        }
+
+        $signedFields = array_map('html_entity_decode', $data);
+
         uksort($data, static function ($a, $b): int {
             return strcmp(strtolower((string) $a), strtolower((string) $b));
         });
@@ -76,11 +125,50 @@ class HttpPost implements ReplyStrategy
             return $key . '=' . html_entity_decode($value);
         }, $data, array_keys($data));
 
-        $dataString = implode('', $data) . trim($this->config->secretKey());
+        $dataString = implode('', $data) . $secret;
 
-        return hash_equals(
-            sha1($dataString),
-            trim($signature)
-        );
+        if (!hash_equals(sha1($dataString), trim($signature))) {
+            return false;
+        }
+
+        $this->signedFields = $signedFields;
+        foreach ($this->data as $key => $value) {
+            if (strtolower((string) $key) === 'brq_signature') {
+                $this->signedFields[$key] = $value;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The validated fields with decoded values, plus the signature. Empty until validate() succeeds.
+     *
+     * @return array
+     */
+    public function signedFields(): array
+    {
+        return $this->signedFields;
+    }
+
+    /**
+     * Checks that a field has the expected format.
+     *
+     * @param string $key
+     * @param mixed  $value
+     *
+     * @return bool
+     */
+    private function isValidSignedField(string $key, $value): bool
+    {
+        if (!is_string($value) || !preg_match(self::SIGNED_NAME, $key)) {
+            return false;
+        }
+
+        if (preg_match(self::FIELD_PREFIX, substr($key, strpos($key, '_') + 1))) {
+            return false;
+        }
+
+        return !preg_match(self::FIELD_PAIR, html_entity_decode($value));
     }
 }
