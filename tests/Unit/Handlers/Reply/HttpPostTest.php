@@ -562,10 +562,25 @@ class HttpPostTest extends TestCase
 
     public function test_rejects_non_string_signed_values(): void
     {
-        foreach ([190, 1.5, true, null, ['190']] as $value) {
+        foreach ([190, 1.5, true, ['190']] as $value) {
             $payload = ['brq_statuscode' => $value, 'brq_signature' => sha1('brq_statuscode=190' . self::SECRET)];
             $this->assertFalse($this->validateSecurityPayload($payload), var_export($value, true));
         }
+    }
+
+    public function test_accepts_empty_values_received_as_null(): void
+    {
+        $data = ['brq_amount' => '10.00', 'brq_description' => '', 'brq_statuscode' => '190'];
+        $signature = sha1($this->serialize($data) . self::SECRET);
+
+        $payload = ['brq_amount' => '10.00', 'brq_description' => null, 'brq_statuscode' => '190', 'brq_signature' => $signature];
+        $handler = new HttpPost(new DefaultConfig('test', self::SECRET), $payload);
+
+        $this->assertTrue($handler->validate());
+        $this->assertSame('', $handler->signedFields()['brq_description']);
+
+        $payload['brq_statuscode'] = null;
+        $this->assertFalse($this->validateSecurityPayload($payload));
     }
 
     public function test_rejects_reply_when_secret_is_empty(): void
