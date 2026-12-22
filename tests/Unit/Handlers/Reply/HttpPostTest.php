@@ -613,6 +613,8 @@ class HttpPostTest extends TestCase
             'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=123',
             'text https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F',
             'https://checkout.buckaroo.nl/brq_x=1/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F',
+            "https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F\n",
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F&#10;',
         ];
         foreach ($values as $value) {
             $data = ['brq_SERVICE_payperemail_PayLink' => $value];
