@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Released]
 
+## [1.27.2]
+- BTI-2399 Improvements
+
 ## [1.27.1]
 - BTI-2399 Improvements
 
