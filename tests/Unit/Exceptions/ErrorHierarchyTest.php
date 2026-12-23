@@ -263,7 +263,7 @@ class ErrorHierarchyTest extends TestCase
         $this->expectException(ReplyValidationException::class);
 
         (new Validator(new DefaultConfig('test-key', 'test-secret')))
-            ->validateOrFail('test-key:bad_hash:nonce:1', 'https://example.com', 'POST', []);
+            ->validateOrFail('test-key:bad_hash:nonce:1234567890', 'https://example.com', 'POST', []);
     }
 
     private function httpClientExposingDecode(): HttpClientAbstract

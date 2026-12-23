@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 class HttpPostTest extends TestCase
 {
+    private const WEBSITE_KEY = 'testwebsite';
+
     /** Dummy secret for the hand-rolled signature-security vectors below; not a real key. */
     private const SECRET = 'test-only-secret';
 
@@ -21,6 +23,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
             'brq_invoicenumber' => 'INV-001',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate valid signature
@@ -40,6 +43,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '15.00',
             'add_custom_field' => 'custom_value',
             'cust_customer_id' => '12345',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate signature that includes add_ and cust_ prefixes
@@ -60,6 +64,7 @@ class HttpPostTest extends TestCase
         $namedData = [
             'brq_description' => 'Test &amp; Payment',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $namedSignature = TestHelpers::generateHttpPostSignature($namedData);
         $namedData['brq_signature'] = $namedSignature;
@@ -70,6 +75,7 @@ class HttpPostTest extends TestCase
         $numericData = [
             'brq_description' => 'Less than: &#60; Greater than: &#62;',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $numericSignature = TestHelpers::generateHttpPostSignature($numericData);
         $numericData['brq_signature'] = $numericSignature;
@@ -80,6 +86,7 @@ class HttpPostTest extends TestCase
         $hexData = [
             'brq_description' => 'Less than: &#x3C; Greater than: &#x3E; Ampersand: &#x26;',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $hexSignature = TestHelpers::generateHttpPostSignature($hexData);
         $hexData['brq_signature'] = $hexSignature;
@@ -90,6 +97,7 @@ class HttpPostTest extends TestCase
         $mixedData = [
             'brq_description' => '&lt; &gt; &amp; &quot; &#60; &#x3C;',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $mixedSignature = TestHelpers::generateHttpPostSignature($mixedData);
         $mixedData['brq_signature'] = $mixedSignature;
@@ -106,6 +114,7 @@ class HttpPostTest extends TestCase
             'brq_Zebra' => 'last',
             'brq_apple' => 'first',
             'brq_Banana' => 'second',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate signature
@@ -125,6 +134,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
             'brq_signature' => 'invalid_signature_that_wont_match',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $handler = new HttpPost($config, $data);
@@ -145,6 +155,7 @@ class HttpPostTest extends TestCase
             'ADD_FIELD2' => 'value2',
             'cust_id' => '123',
             'CUST_NAME' => 'John',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate signature
@@ -166,6 +177,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'unknown_field' => 'should_be_ignored',
             'random_data' => 'also_ignored',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate signature - should only include brq_ prefixed fields
@@ -184,6 +196,7 @@ class HttpPostTest extends TestCase
         $data = [
             'BRQ_AMOUNT' => '50.00',
             'BRQ_CURRENCY' => 'USD',
+            'BRQ_WEBSITEKEY' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate signature and add as uppercase
@@ -204,6 +217,7 @@ class HttpPostTest extends TestCase
         $originalData = [
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         // Generate signature with original data
@@ -214,6 +228,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '1000.00', // Changed!
             'brq_currency' => 'EUR',
             'brq_signature' => $signature,
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $handler = new HttpPost($config, $tamperedData);
@@ -228,13 +243,14 @@ class HttpPostTest extends TestCase
         $data = [
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $signature = TestHelpers::generateHttpPostSignature($data, 'correct_secret_key');
         $data['brq_signature'] = $signature;
 
         // Validate with different secret key
-        $config = new DefaultConfig('test_website_key', 'wrong_secret_key');
+        $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], 'wrong_secret_key');
         $handler = new HttpPost($config, $data);
         $isValid = $handler->validate();
 
@@ -250,6 +266,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '99.99',
             'brq_statuscode' => '190',
             'brq_quantity' => '5',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
@@ -268,6 +285,7 @@ class HttpPostTest extends TestCase
         $data = [
             'brq_description' => 'Order #123 - Special chars: <>"\'/\\',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
@@ -288,6 +306,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
             'brq_invoicenumber' => 'INV-001',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $missingHandler = new HttpPost($config, $missingData);
         $this->assertFalse($missingHandler->validate(), 'Missing signature field should fail validation');
@@ -297,6 +316,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
             'brq_signature' => '',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $emptyHandler = new HttpPost($config, $emptyData);
         $this->assertFalse($emptyHandler->validate(), 'Empty signature should fail validation');
@@ -306,29 +326,30 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'brq_currency' => 'EUR',
             'brq_signature' => '   ',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $whitespaceHandler = new HttpPost($config, $whitespaceData);
         $this->assertFalse($whitespaceHandler->validate(), 'Whitespace-only signature should fail validation');
     }
 
-    public function test_handles_payload_with_no_valid_fields(): void
+    public function test_handles_payload_with_only_the_website_key(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
 
-        // Only signature and unknown fields (no brq_/add_/cust_ fields)
+        // Only the website key, the signature and unknown fields
         $data = [
             'unknown_field' => 'value',
             'random_data' => 'test',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
-        // Generate signature for empty filtered data (just secret key)
-        $signature = sha1($_ENV['BPE_SECRET_KEY']);
+        $signature = sha1('brq_websitekey=' . $_ENV['BPE_WEBSITE_KEY'] . $_ENV['BPE_SECRET_KEY']);
         $data['brq_signature'] = $signature;
 
         $handler = new HttpPost($config, $data);
         $isValid = $handler->validate();
 
-        $this->assertTrue($isValid, 'Payload with no valid fields should validate if signature matches');
+        $this->assertTrue($isValid, 'Unknown fields should not be needed for a valid signature');
     }
 
     public function test_handles_unicode_and_multibyte_characters(): void
@@ -340,6 +361,7 @@ class HttpPostTest extends TestCase
             'brq_description' => 'Café ☕ Payment',
             'brq_customer' => 'José García',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $unicodeSignature = TestHelpers::generateHttpPostSignature($unicodeData);
         $unicodeData['brq_signature'] = $unicodeSignature;
@@ -350,6 +372,7 @@ class HttpPostTest extends TestCase
         $multibyteData = [
             'brq_description' => '日本語 中文 العربية',
             'brq_amount' => '25.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $multibyteSignature = TestHelpers::generateHttpPostSignature($multibyteData);
         $multibyteData['brq_signature'] = $multibyteSignature;
@@ -365,6 +388,7 @@ class HttpPostTest extends TestCase
             'brq_amount' => '10.00',
             'brq_description' => '',
             'brq_currency' => 'EUR',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
@@ -383,6 +407,7 @@ class HttpPostTest extends TestCase
         $data = [
             'brq_service_some_long_field_name' => 'value',
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
@@ -506,7 +531,7 @@ class HttpPostTest extends TestCase
                     }
                 }
                 $key = $variant . '_reference';
-                $payload = [$key => 'original', 'brq_signature' => sha1($key . '=original' . self::SECRET)];
+                $payload = $this->sign([$key => 'original']);
                 $this->assertTrue($this->validateSecurityPayload($payload), $key);
                 $payload[$key] = 'changed';
                 $this->assertFalse($this->validateSecurityPayload($payload), $key);
@@ -522,8 +547,7 @@ class HttpPostTest extends TestCase
                 if ($reverse) {
                     $keys = array_reverse($keys);
                 }
-                $payload = [$keys[0] => 'original', $keys[1] => 'override'];
-                $payload['brq_signature'] = sha1($keys[0] . '=original' . $keys[1] . '=override' . self::SECRET);
+                $payload = $this->sign([$keys[0] => 'original', $keys[1] => 'override']);
                 $this->assertFalse($this->validateSecurityPayload($payload), implode(', ', $keys));
             }
         }
@@ -531,7 +555,7 @@ class HttpPostTest extends TestCase
 
     public function test_duplicate_signatures_and_unknown_key_collisions_are_rejected(): void
     {
-        $payload = ['brq_statuscode' => '190', 'brq_signature' => sha1('brq_statuscode=190' . self::SECRET)];
+        $payload = $this->sign(['brq_statuscode' => '190']);
         foreach ([['BRQ_SIGNATURE' => $payload['brq_signature']], ['other' => 'a', 'OTHER' => 'b']] as $extra) {
             $this->assertFalse($this->validateSecurityPayload($payload + $extra));
             $this->assertFalse($this->validateSecurityPayload(array_reverse($payload + $extra, true)));
@@ -540,11 +564,7 @@ class HttpPostTest extends TestCase
 
     public function test_unsigned_mixed_case_override_is_rejected(): void
     {
-        $payload = [
-            'brq_statuscode' => '690',
-            'brq_signature' => sha1('brq_statuscode=690' . self::SECRET),
-            'Brq_statuscode' => '190',
-        ];
+        $payload = $this->sign(['brq_statuscode' => '690']) + ['Brq_statuscode' => '190'];
         $this->assertFalse($this->validateSecurityPayload($payload));
         $this->assertFalse($this->validateSecurityPayload(array_reverse($payload, true)));
     }
@@ -552,29 +572,27 @@ class HttpPostTest extends TestCase
     public function test_rejects_invalid_signed_field_format(): void
     {
         foreach (['brq_', 'add_', 'add_note_cust_ref'] as $key) {
-            $payload = [$key => 'v', 'brq_signature' => sha1($key . '=v' . self::SECRET)];
+            $payload = $this->sign([$key => 'v']);
             $this->assertFalse($this->validateSecurityPayload($payload), $key);
         }
 
-        $payload = ['add_note' => 'ref add_info=1', 'brq_signature' => sha1('add_note=ref add_info=1' . self::SECRET)];
+        $payload = $this->sign(['add_note' => 'ref add_info=1']);
         $this->assertFalse($this->validateSecurityPayload($payload));
     }
 
     public function test_rejects_non_string_signed_values(): void
     {
         foreach ([190, 1.5, true, ['190']] as $value) {
-            $payload = ['brq_statuscode' => $value, 'brq_signature' => sha1('brq_statuscode=190' . self::SECRET)];
+            $payload = ['brq_statuscode' => $value] + $this->sign(['brq_statuscode' => '190']);
             $this->assertFalse($this->validateSecurityPayload($payload), var_export($value, true));
         }
     }
 
     public function test_accepts_empty_values_received_as_null(): void
     {
-        $data = ['brq_amount' => '10.00', 'brq_description' => '', 'brq_statuscode' => '190'];
-        $signature = sha1($this->serialize($data) . self::SECRET);
-
-        $payload = ['brq_amount' => '10.00', 'brq_description' => null, 'brq_statuscode' => '190', 'brq_signature' => $signature];
-        $handler = new HttpPost(new DefaultConfig('test', self::SECRET), $payload);
+        $payload = $this->sign(['brq_amount' => '10.00', 'brq_description' => '', 'brq_statuscode' => '190']);
+        $payload['brq_description'] = null;
+        $handler = new HttpPost(new DefaultConfig(self::WEBSITE_KEY, self::SECRET), $payload);
 
         $this->assertTrue($handler->validate());
         $this->assertSame('', $handler->signedFields()['brq_description']);
@@ -585,10 +603,12 @@ class HttpPostTest extends TestCase
 
     public function test_rejects_reply_when_secret_is_empty(): void
     {
-        $data = ['brq_amount' => '1.00', 'brq_statuscode' => '190'];
         foreach (['', '   '] as $secret) {
-            $data['brq_signature'] = sha1('brq_amount=1.00brq_statuscode=190');
-            $this->assertFalse((new HttpPost(new DefaultConfig('test', $secret), $data))->validate(), "'$secret'");
+            foreach (['', $secret] as $signedWith) {
+                $data = $this->sign(['brq_amount' => '1.00', 'brq_statuscode' => '190'], $signedWith);
+                $handler = new HttpPost(new DefaultConfig(self::WEBSITE_KEY, $secret), $data);
+                $this->assertFalse($handler->validate(), "'$secret'");
+            }
         }
     }
 
@@ -601,7 +621,7 @@ class HttpPostTest extends TestCase
             'add_note' => 'customer added note',
             'brq_SERVICE_ideal_consumerIssuer' => 'ABN AMRO',
         ];
-        $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+        $data = $this->sign($data);
 
         $this->assertTrue($this->validateSecurityPayload($data));
     }
@@ -615,7 +635,7 @@ class HttpPostTest extends TestCase
             'brq_statuscode' => '190',
             'brq_transactions' => 'DBBE31BD66AF48C2A64B553577D21F9F,A2E2FCF6D8F44E5C9A1B2C3D4E5F6A7B',
         ];
-        $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+        $data = $this->sign($data);
 
         $this->assertTrue($this->validateSecurityPayload($data));
     }
@@ -633,7 +653,7 @@ class HttpPostTest extends TestCase
         ];
         foreach ($values as $value) {
             $data = ['brq_SERVICE_payperemail_PayLink' => $value];
-            $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+            $data = $this->sign($data);
             $this->assertFalse($this->validateSecurityPayload($data), $value);
         }
     }
@@ -643,7 +663,7 @@ class HttpPostTest extends TestCase
         $value = 'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F';
         foreach (['brq_customer_name', 'add_paylink', 'brq_SERVICE_visa_CustomerCardName'] as $key) {
             $data = [$key => $value];
-            $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+            $data = $this->sign($data);
             $this->assertFalse($this->validateSecurityPayload($data), $key);
         }
     }
@@ -656,7 +676,7 @@ class HttpPostTest extends TestCase
             'cust_Reference' => 'quick_add_item',
             'brq_SERVICE_vvvgiftcard_Additional Info' => 'Gift card',
         ];
-        $data['brq_signature'] = sha1($this->serialize($data) . self::SECRET);
+        $data = $this->sign($data);
 
         $this->assertTrue($this->validateSecurityPayload($data));
     }
@@ -664,9 +684,9 @@ class HttpPostTest extends TestCase
     public function test_signed_fields_returns_decoded_values(): void
     {
         $payload = ['CUST_CustomerBillingCompany' => 'Smith &amp; Sons', 'brq_amount' => '1.00'];
-        $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+        $payload = $this->sign($payload);
 
-        $handler = new HttpPost(new DefaultConfig('test', self::SECRET), $payload);
+        $handler = new HttpPost(new DefaultConfig(self::WEBSITE_KEY, self::SECRET), $payload);
 
         $this->assertTrue($handler->validate());
         $this->assertSame('Smith & Sons', $handler->signedFields()['CUST_CustomerBillingCompany']);
@@ -674,59 +694,109 @@ class HttpPostTest extends TestCase
 
     public function test_accepts_a_plain_ampersand_that_is_not_an_entity(): void
     {
-        $payload = ['brq_description' => 'Smith & Sons; Q&A'];
-        $payload['brq_signature'] = sha1('brq_description=Smith & Sons; Q&A' . self::SECRET);
+        $payload = $this->sign(['brq_description' => 'Smith & Sons; Q&A']);
 
         $this->assertTrue($this->validateSecurityPayload($payload));
-    }
-
-    public function test_rejects_a_reply_signed_for_another_website(): void
-    {
-        foreach (['brq_websitekey', 'BRQ_WEBSITEKEY'] as $key) {
-            $payload = ['brq_amount' => '1.00', $key => 'otherwebsite'];
-            $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
-            $this->assertFalse($this->validateSecurityPayload($payload), $key);
-        }
     }
 
     public function test_accepts_a_reply_signed_for_the_configured_website(): void
     {
-        $payload = ['brq_amount' => '1.00', 'brq_websitekey' => 'test'];
-        $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
-
-        $this->assertTrue($this->validateSecurityPayload($payload));
+        foreach (['brq_websitekey', 'BRQ_WEBSITEKEY', 'Brq_WebsiteKey'] as $key) {
+            foreach ([self::WEBSITE_KEY, strtoupper(self::WEBSITE_KEY), ' ' . self::WEBSITE_KEY . ' '] as $value) {
+                $payload = $this->signOnly(['brq_amount' => '1.00', $key => $value]);
+                $this->assertTrue($this->validateSecurityPayload($payload), "$key '$value'");
+            }
+        }
     }
 
-    public function test_accepts_a_reply_when_the_website_key_is_not_configured_or_differs_in_case(): void
+    public function test_rejects_a_reply_signed_for_another_website(): void
     {
-        foreach (['', 'TEST', ' test '] as $configured) {
-            $payload = ['brq_amount' => '1.00', 'brq_websitekey' => 'test'];
-            $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+        foreach (['brq_websitekey', 'BRQ_WEBSITEKEY', 'Brq_WebsiteKey'] as $key) {
+            foreach (['otherwebsite', self::WEBSITE_KEY . '2', substr(self::WEBSITE_KEY, 0, -1)] as $value) {
+                $payload = $this->signOnly(['brq_amount' => '1.00', $key => $value]);
+                $this->assertFalse($this->validateSecurityPayload($payload), "$key '$value'");
+            }
+        }
+    }
 
+    public function test_rejects_a_reply_without_the_configured_website(): void
+    {
+        foreach ([[], ['brq_websitekey' => ''], ['brq_websitekey' => ' '], ['brq_websitekey' => null]] as $field) {
+            $payload = $this->signOnly(['brq_amount' => '1.00'] + $field);
+            $this->assertFalse($this->validateSecurityPayload($payload), json_encode($field));
+        }
+    }
+
+    public function test_rejects_a_website_key_that_was_changed_or_added_after_signing(): void
+    {
+        $changed = $this->signOnly(['brq_amount' => '1.00', 'brq_websitekey' => 'otherwebsite']);
+        $changed['brq_websitekey'] = self::WEBSITE_KEY;
+        $this->assertFalse($this->validateSecurityPayload($changed));
+
+        $added = $this->signOnly(['brq_amount' => '1.00']);
+        $added['brq_websitekey'] = self::WEBSITE_KEY;
+        $this->assertFalse($this->validateSecurityPayload($added));
+    }
+
+    public function test_reads_the_website_key_from_the_brq_field(): void
+    {
+        foreach (['websitekey', 'add_websitekey', 'cust_websitekey'] as $key) {
+            $payload = $this->signOnly(['brq_amount' => '1.00', $key => self::WEBSITE_KEY]);
+            $this->assertFalse($this->validateSecurityPayload($payload), $key);
+        }
+    }
+
+    public function test_configured_website_key_ignores_case_and_surrounding_spaces(): void
+    {
+        $payload = $this->sign(['brq_amount' => '1.00']);
+        foreach ([strtoupper(self::WEBSITE_KEY), ' ' . self::WEBSITE_KEY . ' '] as $configured) {
             $handler = new HttpPost(new DefaultConfig($configured, self::SECRET), $payload);
+            $this->assertTrue($handler->validate(), "'$configured'");
+        }
+    }
+
+    public function test_website_key_is_not_compared_when_it_is_not_configured(): void
+    {
+        foreach (['', ' '] as $configured) {
+            $handler = new HttpPost(new DefaultConfig($configured, self::SECRET), $this->sign(['brq_amount' => '1.00']));
             $this->assertTrue($handler->validate(), "'$configured'");
         }
     }
 
     public function test_signed_fields_returns_validated_fields(): void
     {
-        $payload = ['brq_amount' => '1.00', 'ADD_note' => 'x'];
-        $payload['brq_signature'] = sha1($this->serialize($payload) . self::SECRET);
+        $payload = $this->sign(['brq_amount' => '1.00', 'ADD_note' => 'x']);
+        $signed = $payload;
         $payload['statuscode'] = '190';
         $payload['SID'] = 'session';
 
-        $handler = new HttpPost(new DefaultConfig('test', self::SECRET), $payload);
+        $handler = new HttpPost(new DefaultConfig(self::WEBSITE_KEY, self::SECRET), $payload);
         $this->assertSame([], $handler->signedFields(), 'Nothing is signed before validation');
 
         $this->assertTrue($handler->validate());
-        $this->assertSame(
-            ['brq_amount' => '1.00', 'ADD_note' => 'x', 'brq_signature' => $payload['brq_signature']],
-            $handler->signedFields()
-        );
+        $this->assertSame($signed, $handler->signedFields());
     }
 
     /**
-     * @param array<string, string> $data
+     * A reply for the configured website, with its signature.
+     */
+    private function sign(array $fields, string $secret = self::SECRET): array
+    {
+        return $this->signOnly($fields + ['brq_websitekey' => self::WEBSITE_KEY], $secret);
+    }
+
+    /**
+     * The given fields with their signature, nothing else added.
+     */
+    private function signOnly(array $fields, string $secret = self::SECRET): array
+    {
+        $signed = array_filter($fields, static fn ($key): bool => (bool) preg_match('/^(brq|add|cust)_/i', $key), ARRAY_FILTER_USE_KEY);
+
+        return $fields + ['brq_signature' => sha1($this->serialize($signed) . $secret)];
+    }
+
+    /**
+     * @param array<string, string|null> $data
      */
     private function serialize(array $data): string
     {
@@ -741,6 +811,6 @@ class HttpPostTest extends TestCase
 
     private function validateSecurityPayload(array $payload): bool
     {
-        return (new HttpPost(new DefaultConfig('test', self::SECRET), $payload))->validate();
+        return (new HttpPost(new DefaultConfig(self::WEBSITE_KEY, self::SECRET), $payload))->validate();
     }
 }

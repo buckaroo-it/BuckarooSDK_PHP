@@ -167,7 +167,14 @@ class ReplyHandler
     public function data($key = null)
     {
         if ($key) {
-            return $this->data[$key] ?? $this->data[strtolower($key)] ?? $this->data[strtoupper($key)] ?? null;
+            $value = $this->data[$key] ?? $this->data[strtolower($key)] ?? $this->data[strtoupper($key)] ?? null;
+
+            // Buckaroo field names can be mixed case, such as brq_SERVICE_ideal_consumerIssuer.
+            if ($value === null && is_array($this->data)) {
+                $value = array_change_key_case($this->data, CASE_LOWER)[strtolower($key)] ?? null;
+            }
+
+            return $value;
         }
 
         return $this->data;

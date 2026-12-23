@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\PaymentMethods\Subscriptions\Models;
 
+use Buckaroo\BuckarooClient;
 use Buckaroo\Models\Debtor;
 use Buckaroo\Models\Email;
 use Buckaroo\Models\Person;
@@ -347,5 +348,27 @@ class SubscriptionTest extends TestCase
         $this->assertInstanceOf(Person::class, $subscription->person());
         $this->assertInstanceOf(CompanyAdapter::class, $subscription->company());
         $this->assertInstanceOf(Configuration::class, $subscription->configuration());
+    }
+
+    /** @test */
+    public function it_sends_the_rate_plan_charge_to_disable(): void
+    {
+        $buckaroo = new BuckarooClient('test-key', 'test-secret');
+
+        $request = $buckaroo->method('subscriptions')->manually()->update([
+            'subscriptionGuid' => 'SUBSCRIPTION001',
+            'ratePlanCharges' => [
+                'disable' => [
+                    'ratePlanChargeGuid' => 'CHARGE001',
+                ],
+            ],
+        ])->request()->toArray();
+
+        $this->assertContains([
+            'Name' => 'RatePlanChargeGuid',
+            'Value' => 'CHARGE001',
+            'GroupType' => 'DisableRatePlanCharge',
+            'GroupID' => '',
+        ], $request['Services']['ServiceList'][0]['parameters']);
     }
 }

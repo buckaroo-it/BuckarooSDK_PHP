@@ -144,6 +144,8 @@ class Subscription extends ServiceParameter
      */
     protected RatePlanCharge $updateRatePlanCharge;
 
+    protected RatePlanCharge $disableRatePlanCharge;
+
     /**
      * @var string
      */
