@@ -64,7 +64,7 @@ class ReplyHandlerTest extends TestCase
     public function test_validates_http_post_webhooks_with_brq_prefix(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $data = ['brq_amount' => '10.00'];
+        $data = ['brq_amount' => '10.00', 'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
         $data['brq_signature'] = $signature;
@@ -78,7 +78,7 @@ class ReplyHandlerTest extends TestCase
     public function test_validates_http_post_webhooks_with_uppercase_brq_prefix(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $data = ['BRQ_AMOUNT' => '25.50'];
+        $data = ['BRQ_AMOUNT' => '25.50', 'BRQ_WEBSITEKEY' => $_ENV['BPE_WEBSITE_KEY']];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
         $data['BRQ_SIGNATURE'] = $signature;
@@ -114,6 +114,7 @@ class ReplyHandlerTest extends TestCase
         $data = [
             'Transaction' => ['Key' => 'ABC123'],
             'brq_amount' => '10.00',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
@@ -147,6 +148,7 @@ class ReplyHandlerTest extends TestCase
         $data = [
             $root => ['Invoice' => 'UNSIGNED-ORDER', 'Status' => ['Code' => ['Code' => 190]]],
             'brq_statuscode' => '690',
+            'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY'],
         ];
         $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
         $handler = new ReplyHandler($config, $encoded ? json_encode($data) : $data, $header, $uri);
@@ -162,7 +164,7 @@ class ReplyHandlerTest extends TestCase
                 foreach ([
                     'no header' => [null, 'https://example.com/push'],
                     'empty header' => ['', 'https://example.com/push'],
-                    'no URI' => ['key:hash:nonce:time', null],
+                    'no URI' => ['key:hash:nonce:1234567890', null],
                 ] as $name => [$header, $uri]) {
                     $cases[$root . ' ' . (int) $encoded . ' ' . $name] = [$root, $encoded, $header, $uri];
                 }
@@ -176,7 +178,7 @@ class ReplyHandlerTest extends TestCase
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
         foreach (['Transaction', 'DataRequest'] as $root) {
-            $data = [$root => ['Key' => 'ABC123'], 'brq_amount' => '10.00'];
+            $data = [$root => ['Key' => 'ABC123'], 'brq_amount' => '10.00', 'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']];
             $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
             $handler = new ReplyHandler($config, $data, 'key:wrong-hash:nonce:1234567890', 'https://example.com/push');
             $this->assertFalse($handler->validate()->isValid());
@@ -186,9 +188,9 @@ class ReplyHandlerTest extends TestCase
     public function test_signed_form_field_containing_transaction_name_remains_a_form(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $data = ['brq_amount' => '10.00', 'add_Transaction' => 'reference'];
+        $data = ['brq_amount' => '10.00', 'add_Transaction' => 'reference', 'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']];
         $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
-        $handler = new ReplyHandler($config, $data, 'key:hash:nonce:time', 'https://example.com/push');
+        $handler = new ReplyHandler($config, $data, 'key:hash:nonce:1234567890', 'https://example.com/push');
         $this->assertTrue($handler->validate()->isValid());
     }
 
@@ -256,7 +258,7 @@ class ReplyHandlerTest extends TestCase
     public function test_isValid_updates_after_successful_validation(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $data = ['brq_amount' => '10.00'];
+        $data = ['brq_amount' => '10.00', 'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']];
 
         $signature = TestHelpers::generateHttpPostSignature($data);
         $data['brq_signature'] = $signature;
@@ -346,7 +348,7 @@ class ReplyHandlerTest extends TestCase
     public function test_data_returns_validated_form_fields_after_validation(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $data = ['brq_amount' => '10.00', 'brq_statuscode' => '890'];
+        $data = ['brq_amount' => '10.00', 'brq_statuscode' => '890', 'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']];
         $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
         $data['extra'] = 'value';
 
@@ -361,7 +363,7 @@ class ReplyHandlerTest extends TestCase
     public function test_validate_can_be_called_again_with_encoded_values(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $data = ['brq_description' => '&amp;lt;b&amp;gt;', 'brq_amount' => '10.00'];
+        $data = ['brq_description' => '&amp;lt;b&amp;gt;', 'brq_amount' => '10.00', 'brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']];
         $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
 
         $handler = new ReplyHandler($config, $data);
@@ -391,9 +393,31 @@ class ReplyHandlerTest extends TestCase
     {
         $secret = 'test-only-secret';
         foreach (['brq_signature', 'BRQ_SIGNATURE', 'Brq_Signature', 'bRq_sIgNaTuRe'] as $key) {
-            $payload = ['Brq_statuscode' => '190', $key => sha1('Brq_statuscode=190' . $secret)];
+            $payload = [
+                'Brq_statuscode' => '190',
+                'brq_websitekey' => 'test',
+                $key => sha1('Brq_statuscode=190brq_websitekey=test' . $secret),
+            ];
             $handler = new ReplyHandler(new DefaultConfig('test', $secret), $payload);
             $this->assertTrue($handler->validate()->isValid(), $key);
+        }
+    }
+
+    public function test_form_reply_must_name_the_configured_website(): void
+    {
+        $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
+        $cases = [
+            [['brq_websitekey' => $_ENV['BPE_WEBSITE_KEY']], true],
+            [['BRQ_WEBSITEKEY' => $_ENV['BPE_WEBSITE_KEY']], true],
+            [['brq_websitekey' => 'otherwebsite'], false],
+            [['brq_websitekey' => ''], false],
+            [[], false],
+        ];
+        foreach ($cases as [$field, $expected]) {
+            $data = ['brq_statuscode' => '190'] + $field;
+            $data['brq_signature'] = TestHelpers::generateHttpPostSignature($data);
+
+            $this->assertSame($expected, (new ReplyHandler($config, $data))->validate()->isValid(), json_encode($field));
         }
     }
 }

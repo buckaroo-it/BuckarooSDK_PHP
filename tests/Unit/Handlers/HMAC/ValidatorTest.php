@@ -82,7 +82,7 @@ class ValidatorTest extends TestCase
     public function test_throws_on_validate_or_fail_with_invalid_signature(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
-        $invalidHeader = 'test_website_key:bad_hash:nonce:timestamp';
+        $invalidHeader = 'test_website_key:bad_hash:nonce:1234567890';
 
         $validator = new Validator($config);
 
@@ -169,7 +169,7 @@ class ValidatorTest extends TestCase
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
         $validator = new Validator($config);
 
-        $invalidHeader = 'key::nonce:time';
+        $invalidHeader = 'key::nonce:1234567890';
         $isValid = $validator->validate($invalidHeader, 'https://example.com', 'POST', []);
 
         $this->assertFalse($isValid);
@@ -181,7 +181,7 @@ class ValidatorTest extends TestCase
         $validator = new Validator($config);
         $headers = [
             '', ' ', 'invalid', 'key:hash', 'key:hash:nonce', 'key:hash:nonce:time:extra',
-            'key:hash: :time', 'key:hash:0:1234567890', 'key:hash:nonce:0',
+            'key:hash: :1234567890', 'key:hash:0:1234567890', 'key:hash:nonce:0',
         ];
         foreach ($headers as $header) {
             $this->assertFalse($validator->validate($header, 'https://example.com/push', 'POST', []), $header);
@@ -193,7 +193,7 @@ class ValidatorTest extends TestCase
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
         $validator = new Validator($config);
         foreach (['', ' '] as $uri) {
-            $this->assertFalse($validator->validate('key:hash:nonce:time', $uri, 'POST', []));
+            $this->assertFalse($validator->validate('key:hash:nonce:1234567890', $uri, 'POST', []));
         }
     }
 
@@ -330,5 +330,29 @@ class ValidatorTest extends TestCase
         $unicodeGenerator = new Generator($config, $unicodeData, $uri, $method);
         $unicodeHeader = $unicodeGenerator->generate();
         $this->assertTrue($validator->validate($unicodeHeader, $uri, $method, $unicodeData));
+    }
+
+    public function test_accepts_a_time_in_seconds(): void
+    {
+        $this->assertTrue($this->validateSignedHeader('1700000000', 'nonce123'));
+        $this->assertTrue($this->validateSignedHeader('1700000000', '123nonce'));
+    }
+
+    public function test_rejects_a_time_in_another_format(): void
+    {
+        $times = ['170000000', '17000000000', '1700000000000', '1700000000n', ' 1700000000', "1700000000\n",
+            '+170000000', '1.70000000', '2023-11-14'];
+        foreach ($times as $time) {
+            $this->assertFalse($this->validateSignedHeader($time, 'nonce123'), json_encode($time));
+        }
+    }
+
+    private function validateSignedHeader(string $time, string $nonce): bool
+    {
+        $text = 'website' . 'POST' . 'example.com%2fpush' . $time . $nonce . base64_encode(md5('{"a":1}', true));
+        $hash = base64_encode(hash_hmac('sha256', $text, 'secret', true));
+
+        return (new Validator(new DefaultConfig('website', 'secret')))
+            ->validate("website:$hash:$nonce:$time", 'https://example.com/push', 'POST', '{"a":1}');
     }
 }
