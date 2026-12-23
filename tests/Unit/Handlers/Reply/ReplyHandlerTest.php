@@ -281,6 +281,17 @@ class ReplyHandlerTest extends TestCase
         $this->assertSame('EUR', $handler->data('brq_currency'));
     }
 
+    public function test_finds_mixed_case_field_with_any_key_casing(): void
+    {
+        $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
+        $data = ['brq_SERVICE_ideal_consumerIssuer' => 'ABN AMRO'];
+
+        $handler = new ReplyHandler($config, $data);
+
+        $this->assertSame('ABN AMRO', $handler->data('brq_service_ideal_consumerissuer'));
+        $this->assertSame('ABN AMRO', $handler->data('BRQ_SERVICE_IDEAL_CONSUMERISSUER'));
+    }
+
     public function test_returns_all_data_when_no_key_specified(): void
     {
         $config = new DefaultConfig($_ENV['BPE_WEBSITE_KEY'], $_ENV['BPE_SECRET_KEY']);
