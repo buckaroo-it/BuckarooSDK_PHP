@@ -11,8 +11,9 @@ use Tests\TestCase;
 
 class HttpPostTest extends TestCase
 {
-    /** Dummy secret for the hand-rolled signature-security vectors below; not a real key. */
     private const WEBSITE_KEY = 'testwebsite';
+
+    /** Dummy secret for the hand-rolled signature-security vectors below; not a real key. */
     private const SECRET = 'test-only-secret';
 
     public function test_validates_correct_brq_signature(): void
