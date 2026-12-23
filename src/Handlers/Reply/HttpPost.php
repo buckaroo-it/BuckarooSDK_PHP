@@ -117,10 +117,10 @@ class HttpPost implements ReplyStrategy
             }
         }
 
-        // The reply must belong to the configured website.
-        $websiteKey = array_change_key_case($data, CASE_LOWER)['brq_websitekey'] ?? null;
+        // The reply must name the configured website.
+        $websiteKey = array_change_key_case($data, CASE_LOWER)['brq_websitekey'] ?? '';
         $configuredKey = strtolower(trim($this->config->websiteKey()));
-        if ($websiteKey !== null && $configuredKey !== '' && !hash_equals($configuredKey, strtolower(trim($websiteKey)))) {
+        if ($configuredKey !== '' && !hash_equals($configuredKey, strtolower(trim($websiteKey)))) {
             return false;
         }
 

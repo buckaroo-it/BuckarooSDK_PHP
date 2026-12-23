@@ -41,7 +41,7 @@ class JsonTest extends TestCase
         $uri = 'https://example.com/push';
 
         // Use invalid auth header
-        $invalidAuthHeader = $_ENV['BPE_WEBSITE_KEY'] . ':invalid_hash:nonce:12345';
+        $invalidAuthHeader = $_ENV['BPE_WEBSITE_KEY'] . ':invalid_hash:nonce:1234567890';
 
         $handler = new Json($config, $data, $invalidAuthHeader, $uri);
         $isValid = $handler->validate();

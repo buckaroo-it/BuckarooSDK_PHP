@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Released]
 
+## [1.27.3]
+- BTI-2426 Send the rate plan charge to disable on subscription requests.
+- BTI-2427 Find reply fields regardless of key casing.
+- BTI-2428 Throw an AuthenticationException when no secret key is passed.
+- BTI-2430 Improve reply validation handling.
+
 ## [1.27.2]
 - BTI-2399 Improvements
 

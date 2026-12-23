@@ -27,6 +27,11 @@ use Buckaroo\Exceptions\ReplyValidationException;
 class Validator extends Hmac
 {
     /**
+     * The time in the header: a Unix timestamp in seconds.
+     */
+    private const TIME_FORMAT = '/^[0-9]{10}\z/';
+
+    /**
      * @var Config
      */
     protected Config $config;
@@ -77,6 +82,10 @@ class Validator extends Hmac
         }
 
         if (count($header) !== 4 || in_array('', array_map('trim', $header), true) || !trim($uri)) {
+            return false;
+        }
+
+        if (!preg_match(self::TIME_FORMAT, $header[3])) {
             return false;
         }
 
