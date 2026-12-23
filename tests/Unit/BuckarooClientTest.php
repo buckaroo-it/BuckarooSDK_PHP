@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use Buckaroo\BuckarooClient;
 use Buckaroo\Config\Config;
 use Buckaroo\Config\DefaultConfig;
+use Buckaroo\Exceptions\AuthenticationException;
 use Buckaroo\Exceptions\BuckarooException;
 use Buckaroo\Handlers\Logging\Observer;
 use Buckaroo\PaymentMethods\BatchTransactions;
@@ -75,6 +76,14 @@ class BuckarooClientTest extends TestCase
         $this->expectExceptionMessage('Config is missing');
 
         new BuckarooClient('', '');
+    }
+
+    public function test_throws_exception_when_secret_key_is_not_passed(): void
+    {
+        $this->expectException(AuthenticationException::class);
+        $this->expectExceptionMessage('Config is missing');
+
+        new BuckarooClient('test-key');
     }
 
     public function test_creates_payment_methods(): void

@@ -153,7 +153,7 @@ class BuckarooClient
      * @return Config|null
      * @throws BuckarooException
      */
-    private function getConfig(string $websiteKey, string $secretKey, ?string $mode = null): ?Config
+    private function getConfig(string $websiteKey, ?string $secretKey, ?string $mode = null): ?Config
     {
         if ($websiteKey && $secretKey) {
             return new DefaultConfig($websiteKey, $secretKey, $mode);
