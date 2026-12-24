@@ -668,6 +668,91 @@ class HttpPostTest extends TestCase
         }
     }
 
+    public function test_accepts_a_credit_management_invoice_push(): void
+    {
+        // The fields of a recurring subscription invoice push, as Buckaroo sends them.
+        $data = [
+            'brq_InvoiceKey' => '22133F1F24D444078D369D8A71F2866E',
+            'brq_InvoiceNumber' => '00004499',
+            'brq_WebsiteKey' => self::WEBSITE_KEY,
+            'brq_DebtorCode' => 'TC12345',
+            'brq_DebtorGuid' => '0A1B2C3D4E5F60718293A4B5C6D7E8F9',
+            'brq_SchemeKey' => 'abc123',
+            'brq_IsTest' => 'False',
+            'brq_Type' => 'RegularInvoice',
+            'brq_Culture' => 'nl-NL',
+            'brq_InvoiceDate' => '2026-12-24T00:00:00.0000000+01:00',
+            'brq_DueDate' => '2027-01-07T00:00:00.0000000+01:00',
+            'brq_InvoiceStatusCode' => '10',
+            'brq_PreviousStepIndex' => '0',
+            'brq_PreviousStepDateTime' => '2026-12-24T00:12:34.0000000+01:00',
+            'brq_InvoicePayLink' =>
+                'https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E',
+            'brq_Event' => 'Collecting',
+            'brq_EventCategory' => 'Invoice',
+            'brq_EventDateTime' => '2026-12-24T00:12:34.0000000+01:00',
+            'brq_Currency' => 'EUR',
+            'brq_AmountDebit' => '59.99',
+            'brq_AmountCredit' => '0.00',
+            'brq_AmountAdminCosts' => '0.00',
+            'brq_AmountCreditNotes' => '0.00',
+            'brq_AmountPaid' => '0.00',
+            'brq_AmountAdminCostsPaid' => '0.00',
+            'brq_AmountPendingSlow' => '0.00',
+            'brq_OpenAmount' => '59.99',
+            'brq_OpenAmountAdminCosts' => '0.00',
+            'brq_OpenAmountInclAdminCosts' => '59.99',
+            'brq_IsPaid' => 'False',
+            'brq_DebtorFileGuid' => '',
+            'brq_DebtorFilePayLink' => '',
+            'brq_DebtorFileNumber' => '',
+            'brq_OriginalInvoiceNumber' => '',
+            'brq_AmountWriteOffs' => '0.00',
+            'brq_IsWrittenOff' => 'False',
+            'brq_EventParameters_TransactionKey' => 'DBBE31BD66AF48C2A64B553577D21F9F',
+            'brq_EventParameters_TransactionStatusCode' => '791',
+            'brq_AdditionalParameters_EndDateSubscriptionTerm' => '2027-01-20',
+            'brq_AdditionalParameters_orderId' => '019cb55067ee73a7a0afaedb9cbbc6ae',
+            'brq_AdditionalParameters_orderTransactionId' => '019cb55067ee73a7a0afaedb9cbbc6af',
+            'brq_AdditionalParameters_StartDateSubscriptionTerm' => '2026-12-24',
+            'brq_AdditionalParameters_SubscriptionGuid' => 'F139A881CD674A77AFC8E65FFBCEA19A',
+            'brq_AdditionalParameters_sw-context-token' => 'aBcDeF123456',
+            'brq_AdditionalParameters_DebtorGuid' => '0A1B2C3D4E5F60718293A4B5C6D7E8F9',
+        ];
+        $data = $this->signOnly($data);
+
+        $this->assertTrue($this->validateSecurityPayload($data));
+    }
+
+    public function test_rejects_other_values_in_the_invoice_payment_link_field(): void
+    {
+        $values = [
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866Ebrq_statuscode=190',
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E&brq_x=1',
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_inv=123',
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_trx=22133F1F24D444078D369D8A71F2866E',
+            'text https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E',
+            'https://checkout.buckaroo.nl/brq_x=1/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E',
+            "https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E\n",
+            'https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E&#10;',
+        ];
+        foreach ($values as $value) {
+            $data = ['brq_InvoicePayLink' => $value];
+            $data = $this->sign($data);
+            $this->assertFalse($this->validateSecurityPayload($data), $value);
+        }
+    }
+
+    public function test_rejects_an_invoice_payment_link_value_in_another_field(): void
+    {
+        $value = 'https://checkout.buckaroo.nl/html/?brq_paydirect_inv=22133F1F24D444078D369D8A71F2866E';
+        foreach (['brq_customer_name', 'brq_SERVICE_payperemail_PayLink', 'brq_DebtorFilePayLink', 'add_invoicepaylink'] as $key) {
+            $data = [$key => $value];
+            $data = $this->sign($data);
+            $this->assertFalse($this->validateSecurityPayload($data), $key);
+        }
+    }
+
     public function test_accepts_regular_parameter_names_and_values(): void
     {
         $data = [
