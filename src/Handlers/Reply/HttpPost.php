@@ -76,6 +76,17 @@ class HttpPost implements ReplyStrategy
     private const PAY_LINK_VALUE = '~^https://[a-z0-9.-]+(?::[0-9]+)?/[^\s?#=]*\?brq_paydirect_trx=[a-f0-9]{32}\z~i';
 
     /**
+     * The payment link field of Credit Management invoice pushes.
+     */
+    private const INVOICE_PAY_LINK_NAME = '/^brq_invoicepaylink\z/i';
+
+    /**
+     * The invoice payment link itself: a URL whose only parameter is the invoice key.
+     */
+    private const INVOICE_PAY_LINK_VALUE =
+        '~^https://[a-z0-9.-]+(?::[0-9]+)?/[^\s?#=]*\?brq_paydirect_inv=[a-f0-9]{32}\z~i';
+
+    /**
      * @return bool
      */
     public function validate(): bool
@@ -184,6 +195,28 @@ class HttpPost implements ReplyStrategy
             return true;
         }
 
-        return preg_match(self::PAY_LINK_NAME, $key) === 1 && preg_match(self::PAY_LINK_VALUE, $value) === 1;
+        return $this->isPayLink($key, $value);
+    }
+
+    /**
+     * Payment links are the only signed values that hold a field pair: the key of the
+     * transaction or invoice to pay, as the only parameter of a Buckaroo URL.
+     *
+     * @param string $key
+     * @param string $value
+     *
+     * @return bool
+     */
+    private function isPayLink(string $key, string $value): bool
+    {
+        if (preg_match(self::PAY_LINK_NAME, $key) === 1) {
+            return preg_match(self::PAY_LINK_VALUE, $value) === 1;
+        }
+
+        if (preg_match(self::INVOICE_PAY_LINK_NAME, $key) === 1) {
+            return preg_match(self::INVOICE_PAY_LINK_VALUE, $value) === 1;
+        }
+
+        return false;
     }
 }

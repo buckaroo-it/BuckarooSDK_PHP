@@ -6,6 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Released]
 
+## [1.27.4]
+- BTI-2548 Accept the invoice payment link (brq_InvoicePayLink) in Credit Management and subscription invoice pushes.
+
 ## [1.27.3]
 - BTI-2426 Send the rate plan charge to disable on subscription requests.
 - BTI-2427 Find reply fields regardless of key casing.
