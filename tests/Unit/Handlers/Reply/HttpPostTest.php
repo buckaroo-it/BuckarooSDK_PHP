@@ -724,6 +724,71 @@ class HttpPostTest extends TestCase
         $this->assertTrue($this->validateSecurityPayload($data));
     }
 
+    public function test_accepts_a_payment_push_with_a_credit_management_link(): void
+    {
+        $data = $this->sign([
+            'brq_amount' => '22.00',
+            'brq_SERVICE_creditmanagement3_InvoiceKey' => 'DBBE31BD66AF48C2A64B553577D21F9F',
+            'brq_SERVICE_creditmanagement3_InvoicePayLink' =>
+                'https://testcheckout.buckaroo.nl/html/?brq_paydirect_inv=DBBE31BD66AF48C2A64B553577D21F9F',
+            'brq_SERVICE_transfer_PaymentReference' => '0000 0000 0000 0000',
+            'brq_statuscode' => '190',
+        ]);
+
+        $this->assertTrue($this->validateSecurityPayload($data));
+    }
+
+    /**
+     * @dataProvider paymentLinkFields
+     */
+    public function test_accepts_only_its_own_link_in_a_payment_link_field(string $name, string $type): void
+    {
+        $url = 'https://checkout.buckaroo.nl/html/?';
+        $links = [
+            'transaction' => $url . 'brq_paydirect_trx=DBBE31BD66AF48C2A64B553577D21F9F',
+            'invoice' => $url . 'brq_paydirect_inv=DBBE31BD66AF48C2A64B553577D21F9F',
+            'debtor file' => $url . 'brq_paydirect_debtor_file=123',
+        ];
+        foreach ($links as $linkType => $link) {
+            $valid = $this->validateSecurityPayload($this->sign([$name => $link]));
+            $this->assertSame($linkType === $type, $valid, $linkType);
+        }
+
+        $link = $links[$type];
+        $values = [
+            $link . 'brq_x=1',
+            $link . '&brq_x=1',
+            $link . "\n",
+            'text ' . $link,
+            str_replace('/html/', '/brq_x=1/', $link),
+        ];
+        foreach ($values as $value) {
+            $this->assertFalse($this->validateSecurityPayload($this->sign([$name => $value])), $value);
+        }
+
+        $others = [
+            'brq_customer_name',
+            'add_InvoicePayLink',
+            'brq_x_InvoicePayLink',
+            'add_DebtorFilePayLink',
+            'brq_x_DebtorFilePayLink',
+        ];
+        foreach ($others as $other) {
+            $this->assertFalse($this->validateSecurityPayload($this->sign([$other => $link])), $other);
+        }
+    }
+
+    public static function paymentLinkFields(): array
+    {
+        return [
+            ['brq_SERVICE_payperemail_PayLink', 'transaction'],
+            ['brq_InvoicePayLink', 'invoice'],
+            ['brq_SERVICE_creditmanagement3_InvoicePayLink', 'invoice'],
+            ['brq_DebtorFilePayLink', 'debtor file'],
+            ['brq_SERVICE_creditmanagement3_DebtorFilePayLink', 'debtor file'],
+        ];
+    }
+
     public function test_rejects_other_values_in_the_invoice_payment_link_field(): void
     {
         $values = [

@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ## [1.27.4]
 - BTI-2548 Accept the invoice payment link (brq_InvoicePayLink) in Credit Management and subscription invoice pushes.
+- BTI-2513 Accept the Credit Management payment links in the payment pushes of Bank Transfer and SEPA Direct Debit, and the debtor file payment link (brq_DebtorFilePayLink) in Credit Management pushes.
 
 ## [1.27.3]
 - BTI-2426 Send the rate plan charge to disable on subscription requests.
