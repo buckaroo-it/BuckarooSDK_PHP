@@ -76,15 +76,26 @@ class HttpPost implements ReplyStrategy
     private const PAY_LINK_VALUE = '~^https://[a-z0-9.-]+(?::[0-9]+)?/[^\s?#=]*\?brq_paydirect_trx=[a-f0-9]{32}\z~i';
 
     /**
-     * The payment link field of Credit Management invoice pushes.
+     * The payment link field of Credit Management invoice pushes and payment pushes.
      */
-    private const INVOICE_PAY_LINK_NAME = '/^brq_invoicepaylink\z/i';
+    private const INVOICE_PAY_LINK_NAME = '/^brq_(?:service_[a-z0-9]+_)?invoicepaylink\z/i';
 
     /**
      * The invoice payment link itself: a URL whose only parameter is the invoice key.
      */
     private const INVOICE_PAY_LINK_VALUE =
         '~^https://[a-z0-9.-]+(?::[0-9]+)?/[^\s?#=]*\?brq_paydirect_inv=[a-f0-9]{32}\z~i';
+
+    /**
+     * The debtor file payment link field of Credit Management pushes.
+     */
+    private const DEBTOR_FILE_PAY_LINK_NAME = '/^brq_(?:service_[a-z0-9]+_)?debtorfilepaylink\z/i';
+
+    /**
+     * The debtor file payment link itself: a URL whose only parameter is the debtor file.
+     */
+    private const DEBTOR_FILE_PAY_LINK_VALUE =
+        '~^https://[a-z0-9.-]+(?::[0-9]+)?/[^\s?#=]*\?brq_paydirect_debtor_file=[a-z0-9-]+\z~i';
 
     /**
      * @return bool
@@ -199,8 +210,8 @@ class HttpPost implements ReplyStrategy
     }
 
     /**
-     * Payment links are the only signed values that hold a field pair: the key of the
-     * transaction or invoice to pay, as the only parameter of a Buckaroo URL.
+     * Payment links are the only signed values that hold a field pair: the transaction, invoice
+     * or debtor file to pay, as the only parameter of a Buckaroo URL.
      *
      * @param string $key
      * @param string $value
@@ -215,6 +226,10 @@ class HttpPost implements ReplyStrategy
 
         if (preg_match(self::INVOICE_PAY_LINK_NAME, $key) === 1) {
             return preg_match(self::INVOICE_PAY_LINK_VALUE, $value) === 1;
+        }
+
+        if (preg_match(self::DEBTOR_FILE_PAY_LINK_NAME, $key) === 1) {
+            return preg_match(self::DEBTOR_FILE_PAY_LINK_VALUE, $value) === 1;
         }
 
         return false;
